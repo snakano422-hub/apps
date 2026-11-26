@@ -278,14 +278,20 @@ function kintaiUrl(){
   var me = ROLE === "me" ? "中野　聖子" : ME;
   return me ? URL_KINTAI + "?me=" + encodeURIComponent(me) : URL_KINTAI;   // 人ごとの入口なら、その人で固定
 }
+var IS_IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+function openDirect(url){   // 埋め込みをやめて直接開く（iPhone/iPad用）
+  var a = document.createElement("a"); a.href = url; a.target = "_blank"; a.rel = "noopener";
+  document.body.appendChild(a); a.click(); a.remove();
+}
 function openItem(id){
   var x = find(id); if (!x) return;
   if (x.open) x = find(x.open);
   if (x.pc){ alert("「名刺作成」はパソコンのデスクトップのランチャーから開いてください。"); return; }
-  if (x.app === "kintai"){
-    go(kintaiUrl(), "勤怠管理"); return;
-  }
-  go(x.url, x.do.replace(/を開く$/, ""));
+  var url   = (x.app === "kintai") ? kintaiUrl() : x.url;
+  var title = (x.app === "kintai") ? "勤怠管理" : x.do.replace(/を開く$/, "");
+  // iPhone/iPadはGoogleアプリ(script.google.com)を埋め込めない→直接開く（社内ポータル・安全書類など）
+  if (IS_IOS && /script\.google\.com/.test(url)){ openDirect(url); return; }
+  go(url, title);
 }
 /* ===== アプリを開く（速く感じるように）=====
    ・入口の上に重ねて開く。「もどる」は隠すだけ → 一瞬で入口に戻れる
