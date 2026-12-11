@@ -54,11 +54,14 @@
   .dayttl .hol.gyoji{color:var(--muted);font-weight:400;}
   .addday{margin-left:auto;background:var(--navy);color:#fff;border:0;border-radius:10px;padding:8px 12px;font-size:14px;font-weight:800;cursor:pointer;}
   .list{display:flex;flex-direction:column;gap:8px;}
-  .item{display:flex;gap:10px;background:#fff;border:1px solid var(--line);border-left:6px solid #999;border-radius:12px;padding:10px 12px;cursor:pointer;}
-  .item .tm{font-size:13px;font-weight:800;min-width:86px;color:var(--ink);}
+  .item{display:flex;gap:10px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-left:6px solid #999;border-radius:12px;padding:10px 12px;cursor:pointer;}
+  .item .tm{font-size:13px;font-weight:800;min-width:86px;flex:0 0 auto;color:var(--ink);}
+  .item > div:last-child{min-width:0;flex:1 1 auto;}   /* ← 枠内に収める（これが無いと長い名前やURLがはみ出す）*/
   .item .tt{font-size:15px;font-weight:800;}
   .item .sub{font-size:12.5px;color:var(--muted);margin-top:2px;}
   .item .who{font-size:12px;font-weight:700;}
+  .item .who,.item .tt,.item .sub{overflow-wrap:anywhere;word-break:break-word;}   /* 長い文字・URLを折り返す */
+  .item .sub a{color:var(--sat);text-decoration:underline;}
   .empty{background:#fff;border:1px dashed #c9d3e3;border-radius:12px;padding:14px;font-size:14px;color:var(--muted);text-align:center;}
 
   /* 大きい＋ボタン */
@@ -234,6 +237,8 @@ function store(k,v){ try{ if(v===undefined) return localStorage.getItem(k)||""; 
 function pad(n){ return ("0"+n).slice(-2); }
 function ymd(d){ return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
 function esc(s){ return String(s||"").replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];}); }
+/* メモ内の http(s) のURLを、押したら開けるリンクにする（改行も活かす）*/
+function linkify(s){ return esc(s).replace(/\n/g,"<br>").replace(/(https?:\/\/[^\s<]+)/g,function(u){ return '<a href="'+u+'" target="_blank" rel="noopener">'+u+'</a>'; }); }
 /* 色の明るさを見て、上に乗せる文字の色を決める（薄い色なら紺、濃い色なら白）*/
 function lum(c){ var n=parseInt(c.slice(1),16); return (0.299*(n>>16&255)+0.587*(n>>8&255)+0.114*(n&255))/255; }
 function fg(c){ return lum(c) > 0.62 ? "#1b2942" : "#fff"; }
@@ -318,10 +323,11 @@ function renderDay(){
     var whoName = (e.person==="shared" && e.participants && e.participants.length) ? e.participants.map(function(k){return P(k).name;}).join("・") : p.name;
     return '<div class="item" style="border-left-color:'+p.color+(e.saving?';opacity:.55':'')+'" data-ev="'+esc(e.id)+'" data-pp="'+e.person+'">'+
       '<div class="tm">'+(e.allDay?"終日":e.start+"〜"+e.end)+'</div><div><div class="who" style="color:'+deep(p.color)+'">'+(e.person==="shared"?"👥 ":"")+esc(whoName)+'</div>'+
-      '<div class="tt">'+esc(e.title)+'</div>'+(e.location?'<div class="sub">📍 '+esc(e.location)+'</div>':'')+(e.remind?'<div class="sub">🔔 '+esc(remindLabel(e.remind,e.allDay))+'</div>':'')+(e.note?'<div class="sub">'+esc(e.note)+'</div>':'')+'</div></div>';
+      '<div class="tt">'+esc(e.title)+'</div>'+(e.location?'<div class="sub">📍 '+esc(e.location)+'</div>':'')+(e.remind?'<div class="sub">🔔 '+esc(remindLabel(e.remind,e.allDay))+'</div>':'')+(e.note?'<div class="sub">'+linkify(e.note)+'</div>':'')+'</div></div>';
   }).join("") : '<div class="empty">この日の予定はありません。<br>下の「＋ 予定を入れる」から入れられます。</div>';
 }
 document.getElementById("list").addEventListener("click",function(e){
+  if(e.target.closest("a")) return;   // リンクはそのまま開く（編集画面を出さない）
   var c=e.target.closest("[data-ev]"); if(!c) return;
   var ev=S.events.filter(function(x){ return x.id===c.getAttribute("data-ev") && x.person===c.getAttribute("data-pp"); })[0];
   if (ev) openForm(ev);
