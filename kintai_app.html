@@ -772,13 +772,17 @@ function renderPunch(){
   startClock();
 }
 
+// 時給のスタッフ＝退勤後もすぐ「出勤」ボタンが出て、1日に何回でも打てる（都度打刻）。名前を足せば増やせます。
+var HOURLY_STAFF = ['橋本　圭'];
 function punchActions(status, rec){
   var dis=App.loadingPunch?' disabled':'';
   var canNight = App.nightStaff.indexOf(App.myName)>=0;   // 夜勤ボタンを出すか
   var canMulti = App.multiStaff.indexOf(App.myName)>=0;   // 別シフト(2回目の出勤)を許すか
-  if(status==='off' || (status==='done' && App.rePunch && canMulti)){
+  var isHourly = HOURLY_STAFF.indexOf(App.myName)>=0;     // 時給＝退勤後もすぐ出勤できる（都度打刻）
+  if(status==='off' || (status==='done' && (isHourly || (App.rePunch && canMulti)))){
     // 夜勤OKの人は「出社・夜勤」、それ以外は「出社・リモート」
-    return '<div class="punch-buttons">'
+    var againHint=(status==='done'&&isHourly)?'<div style="font-size:13px;color:#7a8699;text-align:center;margin:2px 0 10px;">続けて出勤できます（時給・都度打刻）</div>':'';
+    return againHint + '<div class="punch-buttons">'
       + '<button class="punch-btn in" onclick="doPunchIn(\'出社\')"'+dis+'><span class="ico">▶</span>出勤（出社）</button>'
       + (canNight
           ? '<button class="punch-btn night" onclick="doPunchIn(\'夜勤\')"'+dis+'><span class="ico">🌙</span>夜勤出勤</button>'
